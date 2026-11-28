@@ -14,7 +14,6 @@ final class PanelState {
         didSet { if note != oldValue { scheduleNoteSave() } }
     }
     private var pendingNoteSave: Task<Void, Never>?
-    /// The store couldn't be opened, so nothing tracked now is kept
     let storeUnavailable: Bool
     private(set) var saveFailed = false
     private let log = Logger(subsystem: "com.emmalu.Swing", category: "tracking")

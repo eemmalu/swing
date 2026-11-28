@@ -1,6 +1,7 @@
 import Foundation
 
-/// Seconds from `start` to `end`, or to `now` while running. Does not include breaks.
+/// Takes in the start and end time of a session and its list of breaks. Returns the total time spent working, excluding breaks.
+/// If `end` is `nil`, the current time is used as the end time.
 public func elapsedTime(start: Date, end: Date?, breaks: [SessionBreak] = [], now: Date = .now) -> TimeInterval {
     workedSpans(start: start, end: end, breaks: breaks, now: now)
         .map { $0.end.timeIntervalSince($0.start) }
@@ -33,4 +34,10 @@ func workedSpans(start: Date, end: Date?, breaks: [SessionBreak], now: Date) -> 
 public func formattedElapsedTime(_ seconds: TimeInterval, locale: Locale = .autoupdatingCurrent) -> String {
     Duration.seconds(Int(max(0, seconds)))
         .formatted(.time(pattern: .hourMinuteSecond).locale(locale))
+}
+
+/// A total in hours and minutes, such as "2h 15m", rounded down to the minute
+public func formattedTotal(_ seconds: TimeInterval, locale: Locale = .autoupdatingCurrent) -> String {
+    Duration.seconds(Int(max(0, seconds)))
+        .formatted(.units(allowed: [.hours, .minutes], width: .narrow, fractionalPart: .hide(rounded: .down)).locale(locale))
 }

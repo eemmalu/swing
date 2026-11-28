@@ -44,8 +44,7 @@ final class MenuBarPanel: NSPanel {
         super.close()
     }
 
-    /// Shows the panel below `icon` (in screen coordinates), kept on screen. Clicks in
-    /// `itemWindow` are left to the menu bar item.
+    /// Shows the panel below the given icon
     func show(below icon: NSRect, on screen: NSScreen?, itemWindow: NSWindow) {
         setContentSize(hosting.fittingSize)
         let gap: CGFloat = 5

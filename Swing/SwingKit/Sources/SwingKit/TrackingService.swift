@@ -87,8 +87,8 @@ public final class TrackingService {
     }
 
     private func endRunningSessions(at time: Date) throws {
-        for session in try runningSessions() {
-            for pause in session.breaks ?? [] where pause.end == nil {
+        for session: Session in try runningSessions() {
+            for pause: SessionBreak in session.breaks ?? [] where pause.end == nil {
                 pause.end = time
             }
             session.end = time

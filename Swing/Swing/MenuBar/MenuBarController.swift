@@ -25,12 +25,13 @@ final class MenuBarController: NSObject {
         self.openMainWindow = openMainWindow
         super.init()
 
-        // When the panel is about to close, save the current note
+        // When the panel is about to close, call panelWillClose
         NotificationCenter.default.addObserver(
             self, selector: #selector(panelWillClose),
             name: NSWindow.willCloseNotification, object: panel
         )
 
+        // Set up the icon in the bar and configure its button
         if let button = statusItem.button {
             button.image = NSImage(systemSymbolName: "timer", accessibilityDescription: "Swing")
             button.target = self

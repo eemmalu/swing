@@ -85,3 +85,28 @@ struct FormattedElapsedTimeTests {
         #expect(formattedElapsedTime(10 * 3600, locale: english) == "10:00:00")
     }
 }
+
+struct FormattedTotalTests {
+    let english = Locale(identifier: "en_US")
+
+    @Test func showsHoursAndMinutes() {
+        #expect(formattedTotal(8100, locale: english) == "2h 15m")
+    }
+
+    @Test func leavesOutZeroHours() {
+        #expect(formattedTotal(2700, locale: english) == "45m")
+    }
+
+    @Test func leavesOutZeroMinutes() {
+        #expect(formattedTotal(3600, locale: english) == "1h")
+    }
+
+    @Test func roundsDownToTheMinute() {
+        #expect(formattedTotal(59, locale: english) == "0m")
+        #expect(formattedTotal(8159, locale: english) == "2h 15m")
+    }
+
+    @Test func moreThanADayStaysInHours() {
+        #expect(formattedTotal(90000, locale: english) == "25h")
+    }
+}

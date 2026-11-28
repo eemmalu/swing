@@ -14,57 +14,87 @@ struct PanelView: View {
     var body: some View {
         @Bindable var state = state
 
-        VStack(spacing: 12) {
-            TimerText(session: state.tracking.current, paused: state.tracking.isPaused)
+        VStack(spacing: 0) {
+            VStack(alignment: .leading, spacing: 0) {
+                StatusText(session: state.tracking.current, paused: state.tracking.isPaused)
 
-            if let problem = state.problem {
-                Text(problem)
-                    .font(.caption)
-                    .foregroundStyle(.red)
-                    .multilineTextAlignment(.center)
+                TimerText(session: state.tracking.current, paused: state.tracking.isPaused)
+                    .padding(.top, 4)
+
+                if let problem = state.problem {
+                    Text(problem)
+                        .font(.caption)
+                        .foregroundStyle(.red)
+                        .padding(.top, 8)
+                }
+
+                VStack(alignment: .leading, spacing: 11) {
+                    if addingCategory {
+                        NewCategoryField(done: finishAddingCategory)
+                    } else {
+                        CategoryMenu(
+                            state: state,
+                            addCategory: { addingCategory = true },
+                            manageCategories: openMainWindow
+                        )
+                    }
+
+                    HStack(spacing: 8) {
+                        Image(systemName: "pencil")
+                            .foregroundStyle(PanelColor.icon)
+                            .frame(width: 16)
+                        TextField("What are you working on?", text: $state.note)
+                            .textFieldStyle(.plain)
+                            .focused($noteFocused)
+                            .onSubmit { noteFocused = false }
+                    }
+                }
+                .padding(.top, 16)
+
+                HStack(spacing: 8) {
+                    if state.tracking.isRunning {
+                        Button(state.tracking.isPaused ? "Resume" : "Pause") {
+                            noteFocused = false
+                            if state.tracking.isPaused { state.resume() } else { state.pause() }
+                        }
+                        .buttonStyle(PanelButtonStyle(prominent: false))
+                    }
+
+                    Button(state.tracking.isRunning ? "Stop" : "Start") {
+                        noteFocused = false
+                        if state.tracking.isRunning { state.stop() } else { state.start() }
+                    }
+                    .buttonStyle(PanelButtonStyle())
+                    .keyboardShortcut(.defaultAction)
+                }
+                .padding(.top, 16)
             }
+            .padding(EdgeInsets(top: 16, leading: 16, bottom: 14, trailing: 16))
 
-            if addingCategory {
-                NewCategoryField(done: finishAddingCategory)
-            } else {
-                CategoryMenu(
-                    state: state,
-                    addCategory: { addingCategory = true },
-                    manageCategories: openMainWindow
-                )
-            }
-
-            TextField("What are you working on?", text: $state.note)
-                .textFieldStyle(.roundedBorder)
-                .focused($noteFocused)
-                .onSubmit { noteFocused = false }
+            PanelDivider()
+            MomoScene(working: state.tracking.isRunning)
+            PanelDivider()
 
             HStack {
-                if state.tracking.isRunning {
-                    Button(state.tracking.isPaused ? "Resume" : "Pause") {
-                        noteFocused = false
-                        if state.tracking.isPaused { state.resume() } else { state.pause() }
+                Button(action: openMainWindow) {
+                    HStack(spacing: 6) {
+                        Text("Open Swing")
+                        Image(systemName: "chevron.right")
+                            .font(.system(size: 10, weight: .semibold))
+                            .foregroundStyle(PanelColor.icon)
                     }
-                    .controlSize(.large)
                 }
-
-                Button(state.tracking.isRunning ? "Stop" : "Start") {
-                    noteFocused = false
-                    if state.tracking.isRunning { state.stop() } else { state.start() }
-                }
-                .keyboardShortcut(.defaultAction)
-                .controlSize(.large)
+                .buttonStyle(OutlinedButtonStyle())
+                Spacer()
             }
-
-            Divider()
-
-            Button("Open Swing", action: openMainWindow)
-                .buttonStyle(.link)
+            .padding(.horizontal, 16)
+            .padding(.vertical, 11)
         }
-        .padding()
-        .frame(width: 260)
+        .font(.system(size: 14))
+        .foregroundStyle(PanelColor.text)
+        .frame(width: 296)
         .background {
-            Color.clear
+            PanelColor.background
                 .contentShape(Rectangle())
                 .onTapGesture { noteFocused = false }
         }
@@ -76,6 +106,68 @@ struct PanelView: View {
     private func finishAddingCategory(_ name: String?) {
         addingCategory = false
         if let name { state.addCategory(named: name) }
+    }
+}
+
+private struct PanelDivider: View {
+    var body: some View {
+        PanelColor.border.frame(height: 1)
+    }
+}
+
+/// "Paused" while paused, "Since 9:57" while running, otherwise "Not tracking"
+private struct StatusText: View {
+    let session: Session?
+    let paused: Bool
+
+    var body: some View {
+        if paused {
+            Text("Paused")
+        } else if let session {
+            Text("Since \(session.start.formatted(date: .omitted, time: .shortened))")
+        } else {
+            Text("Not tracking")
+        }
+    }
+}
+
+/// Momo working at the laptop, or napping when `working` is false, fading between the two over a second
+private struct MomoScene: View {
+    let working: Bool
+
+    var body: some View {
+        ZStack {
+            if working {
+                MomoLoop(frames: (1...4).map { "momo-laptop-\($0)" }, frameDuration: 0.75)
+                    .transition(.opacity)
+            } else {
+                MomoLoop(frames: (1...4).map { "momo-nap-2-\($0)" }, frameDuration: 0.75)
+                    .transition(.opacity)
+            }
+        }
+        .animation(.easeInOut(duration: 1), value: working)
+        .frame(maxWidth: .infinity)
+        .frame(height: 182)
+        .clipped()
+        .accessibilityElement()
+        .accessibilityLabel(working ? "Momo working" : "Momo napping")
+    }
+}
+
+/// Shows `frames` (image names) in a loop, each for `frameDuration` seconds
+private struct MomoLoop: View {
+    let frames: [String]
+    let frameDuration: TimeInterval
+
+    var body: some View {
+        TimelineView(.periodic(from: .now, by: frameDuration)) { context in
+            let index = Int(context.date.timeIntervalSinceReferenceDate / frameDuration) % frames.count
+            Image(frames[index])
+                .resizable()
+                .interpolation(.high)
+                .scaledToFit()
+                .frame(width: 204, height: 204)
+        }
     }
 }
 
@@ -104,13 +196,17 @@ private struct CategoryMenu: View {
         } label: {
             HStack(spacing: 8) {
                 Image(systemName: "chevron.down")
-                    .font(.caption.weight(.semibold))
-                    .foregroundStyle(.secondary)
-                Text(categoryName(selected))
-                Rectangle()
-                    .fill(Color(hex: categoryColorHex(selected)))
-                    .frame(width: 9, height: 9)
+                    .font(.system(size: 11, weight: .semibold))
+                    .foregroundStyle(PanelColor.icon)
+                    .frame(width: 16)
+                HStack(spacing: 8) {
+                    Text(categoryName(selected))
+                    Rectangle()
+                        .fill(Color(hex: categoryColorHex(selected)))
+                        .frame(width: 9, height: 9)
+                }
             }
+            .foregroundStyle(PanelColor.text)
             .contentShape(Rectangle())
         }
         .menuStyle(.button)
@@ -164,17 +260,19 @@ private struct TimerText: View {
         if let session {
             TimelineView(.periodic(from: session.start, by: 1)) { context in
                 label(elapsedTime(start: session.start, end: nil, breaks: session.breaks ?? [], now: context.date))
-                    .foregroundStyle(paused ? .secondary : .primary)
+                    .foregroundStyle(paused ? PanelColor.mutedTimer : PanelColor.text)
             }
         } else {
             label(0)
-                .foregroundStyle(.secondary)
+                .foregroundStyle(PanelColor.mutedTimer)
         }
     }
 
     private func label(_ seconds: TimeInterval) -> some View {
         Text(formattedElapsedTime(seconds))
-            .font(.largeTitle.monospacedDigit())
+            .font(.system(size: 48, weight: .semibold, design: .serif).monospacedDigit())
+            .tracking(-1.2)
+            .padding(.leading, -3)
     }
 }
 

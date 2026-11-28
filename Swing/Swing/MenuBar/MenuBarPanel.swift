@@ -3,7 +3,7 @@ import SwiftUI
 
 /// A menu-style box below the menu bar icon.
 final class MenuBarPanel: NSPanel {
-    private static let cornerRadius: CGFloat = 12
+    private static let cornerRadius: CGFloat = 14
     private let hosting: NSView
     private var monitors: [Any] = []
 
@@ -18,10 +18,14 @@ final class MenuBarPanel: NSPanel {
         isReleasedWhenClosed = false
         collectionBehavior = [.moveToActiveSpace, .fullScreenAuxiliary]
 
-        let background = NSVisualEffectView()
-        background.material = .menu
-        background.state = .active
-        background.maskImage = Self.roundedMask()
+        appearance = NSAppearance(named: .aqua)
+
+        let background = NSView()
+        background.wantsLayer = true
+        background.layer?.cornerRadius = Self.cornerRadius
+        background.layer?.masksToBounds = true
+        background.layer?.borderWidth = 1
+        background.layer?.borderColor = NSColor(hex: "#E4DBCA").cgColor
 
         hosting.frame = background.bounds
         hosting.autoresizingMask = [.width, .height]
@@ -92,18 +96,5 @@ final class MenuBarPanel: NSPanel {
     @objc private func appActivated(_ notification: Notification) {
         let app = notification.userInfo?[NSWorkspace.applicationUserInfoKey] as? NSRunningApplication
         if app != .current { close() }
-    }
-
-    /// A rounded-rectangle mask whose corners keep their radius at any size.
-    private static func roundedMask() -> NSImage {
-        let edge = cornerRadius * 2 + 1
-        let mask = NSImage(size: NSSize(width: edge, height: edge), flipped: false) { rect in
-            NSColor.black.setFill()
-            NSBezierPath(roundedRect: rect, xRadius: cornerRadius, yRadius: cornerRadius).fill()
-            return true
-        }
-        mask.capInsets = NSEdgeInsets(top: cornerRadius, left: cornerRadius, bottom: cornerRadius, right: cornerRadius)
-        mask.resizingMode = .stretch
-        return mask
     }
 }

@@ -19,7 +19,7 @@ struct PanelView: View {
                 StatusText(session: state.tracking.current, paused: state.tracking.isPaused)
 
                 TimerText(session: state.tracking.current, paused: state.tracking.isPaused)
-                    .padding(.top, 4)
+                    .padding(.top, -2)
 
                 if let problem = state.problem {
                     Text(problem)

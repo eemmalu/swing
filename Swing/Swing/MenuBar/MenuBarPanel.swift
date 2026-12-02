@@ -12,7 +12,7 @@ final class MenuBarPanel: NSPanel {
         super.init(contentRect: .zero, styleMask: [.borderless, .nonactivatingPanel], backing: .buffered, defer: true)
         isOpaque = false
         backgroundColor = .clear
-        hasShadow = true
+        hasShadow = false
         level = .popUpMenu
         hidesOnDeactivate = false
         isReleasedWhenClosed = false
@@ -59,7 +59,6 @@ final class MenuBarPanel: NSPanel {
         setFrameOrigin(origin)
         makeKeyAndOrderFront(nil)
         makeFirstResponder(nil)
-        invalidateShadow()
         closeOnClickOutside(except: itemWindow)
     }
 
@@ -68,7 +67,6 @@ final class MenuBarPanel: NSPanel {
         let top = frame.maxY
         setContentSize(hosting.fittingSize)
         setFrameOrigin(NSPoint(x: frame.minX, y: top - frame.height))
-        invalidateShadow()
     }
 
     /// Closes the panel on a click anywhere else or a switch to another app.

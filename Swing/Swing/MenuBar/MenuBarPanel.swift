@@ -51,10 +51,10 @@ final class MenuBarPanel: NSPanel {
     /// Shows the panel below the given icon
     func show(below icon: NSRect, on screen: NSScreen?, itemWindow: NSWindow) {
         setContentSize(hosting.fittingSize)
-        let gap: CGFloat = 5
-        var origin = NSPoint(x: icon.minX, y: icon.minY - gap - frame.height)
+        var origin = NSPoint(x: icon.minX, y: icon.minY - frame.height)
         if let visible = screen?.visibleFrame {
-            origin.x = min(origin.x, visible.maxX - frame.width - gap)
+            let edgeMargin: CGFloat = 5
+            origin.x = min(origin.x, visible.maxX - frame.width - edgeMargin)
         }
         setFrameOrigin(origin)
         makeKeyAndOrderFront(nil)

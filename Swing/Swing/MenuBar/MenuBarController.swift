@@ -7,6 +7,7 @@ final class MenuBarController: NSObject {
     // The icon in the menu bar
     private let statusItem = NSStatusBar.system.statusItem(withLength: NSStatusItem.variableLength)
     private let state: PanelState
+    private var clickMonitor: Any?
     private let openMainWindow: () -> Void
     private lazy var panel: MenuBarPanel = MenuBarPanel(content: PanelView(
         state: state,
@@ -38,6 +39,13 @@ final class MenuBarController: NSObject {
             button.action = #selector(togglePanel)
         }
 
+        // Any click to the icon toggles the panel and prevents the default button action from firing (so the highlight is managed correctly)
+        clickMonitor = NSEvent.addLocalMonitorForEvents(matching: .leftMouseDown) { [weak self] event in
+            guard let self, let button = statusItem.button, event.window === button.window else { return event }
+            togglePanel()
+            return nil
+        }
+
         KeyboardShortcuts.onKeyUp(for: .togglePanel) { [weak self] in
             self?.togglePanel()
         }
@@ -45,6 +53,7 @@ final class MenuBarController: NSObject {
 
     @objc private func panelWillClose() {
         state.saveNote()
+        statusItem.button?.highlight(false)
     }
 
     @objc private func togglePanel() {
@@ -59,6 +68,7 @@ final class MenuBarController: NSObject {
             let anchor = NSRect(x: icon.minX, y: itemWindow.frame.minY, width: icon.width, height: 0)
             state.refreshCategories()
             panel.show(below: anchor, on: itemWindow.screen, itemWindow: itemWindow)
+            button.highlight(true)
         }
     }
 }

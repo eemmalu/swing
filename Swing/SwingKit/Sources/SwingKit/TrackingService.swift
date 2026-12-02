@@ -14,7 +14,8 @@ public final class TrackingService {
     public var isRunning: Bool { current != nil }
     public var isPaused: Bool { openBreak != nil }
 
-    private var openBreak: SessionBreak? { current?.breaks?.first { $0.end == nil } }
+    // Kept here rather than read from `current.breaks`, so the panel is told when it changes
+    private var openBreak: SessionBreak?
 
     private let context: ModelContext
     private let deviceName: String
@@ -28,6 +29,7 @@ public final class TrackingService {
         // Picks up the latest session still running in the store, if any
         current = try runningSessions().max { $0.start < $1.start }
         selectedCategory = current?.category
+        openBreak = current?.breaks?.first { $0.end == nil }
     }
 
     // Ends every running session, then starts a new one in the selected category
@@ -37,6 +39,7 @@ public final class TrackingService {
         let session = Session(start: time, category: selectedCategory, note: nextNote, deviceName: deviceName)
         context.insert(session)
         current = session
+        openBreak = nil
         nextNote = nil
         try context.save()
     }
@@ -44,6 +47,7 @@ public final class TrackingService {
     public func stop() throws {
         try endRunningSessions(at: now())
         current = nil
+        openBreak = nil
         nextNote = nil
         try context.save()
     }
@@ -54,12 +58,14 @@ public final class TrackingService {
         let pause = SessionBreak(start: now())
         context.insert(pause)
         pause.session = current
+        openBreak = pause
         try context.save()
     }
 
     public func resume() throws {
         guard let openBreak: SessionBreak else { return }
         openBreak.end = now()
+        self.openBreak = nil
         try context.save()
     }
 

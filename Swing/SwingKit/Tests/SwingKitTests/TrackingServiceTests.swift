@@ -1,4 +1,5 @@
 import Foundation
+import Observation
 import SwiftData
 import Testing
 import SwingKit
@@ -249,6 +250,28 @@ struct TrackingServiceTests {
         clock.advance(minutes: 5)
         let session = try #require(service.current)
         #expect(elapsedTime(start: session.start, end: nil, breaks: breaks, now: clock.now) == 25 * 60)
+    }
+
+    @Test func pauseAndResumeNotifyObservers() throws {
+        let service = try makeService()
+        try service.start()
+        for action in [service.pause, service.resume] {
+            var changed = false
+            withObservationTracking { _ = service.isPaused } onChange: { changed = true }
+            try action()
+            #expect(changed)
+        }
+    }
+
+    @Test func launchWhilePausedStaysPaused() throws {
+        try makeService().start()
+        try makeService().pause()
+
+        let relaunched = try makeService()
+        #expect(relaunched.isPaused)
+        try relaunched.resume()
+        #expect(!relaunched.isPaused)
+        #expect(relaunched.current?.breaks?.first?.end == clock.now)
     }
 
     @Test func pauseWhileStoppedDoesNothing() throws {

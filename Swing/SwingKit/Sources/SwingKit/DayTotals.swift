@@ -1,9 +1,16 @@
 import Foundation
 import SwiftData
 
-public struct CategoryTotal {
+public struct CategoryTotal: Identifiable {
+    public struct ID: Hashable {
+        let day: Date
+        let category: PersistentIdentifier?
+    }
+
+    public let day: Date
     public let category: Category?
     public let duration: TimeInterval
+    public var id: ID { ID(day: day, category: category?.persistentModelID) }
 }
 
 public struct DayTotals {
@@ -25,7 +32,7 @@ public func dayTotals(for sessions: [Session], now: Date = .now, calendar: Calen
             let key = session.category?.persistentModelID
             let previous = byDay[part.day, default: [:]][key]?.duration ?? 0
             byDay[part.day, default: [:]][key] = CategoryTotal(
-                category: session.category, duration: previous + part.duration
+                day: part.day, category: session.category, duration: previous + part.duration
             )
         }
     }

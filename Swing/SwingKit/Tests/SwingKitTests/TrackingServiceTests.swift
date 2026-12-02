@@ -256,7 +256,7 @@ struct TrackingServiceTests {
         let service = try makeService()
         try service.start()
         for action in [service.pause, service.resume] {
-            var changed = false
+            nonisolated(unsafe) var changed = false
             withObservationTracking { _ = service.isPaused } onChange: { changed = true }
             try action()
             #expect(changed)

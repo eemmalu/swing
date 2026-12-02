@@ -8,6 +8,7 @@ struct MainWindowView: View {
 
     var body: some View {
         VStack(spacing: 0) {
+            // Re run the code every minute to update the history list
             TimelineView(.everyMinute) { timeline in
                 HistoryList(days: dayTotals(for: sessions, now: timeline.date))
             }
@@ -36,7 +37,7 @@ struct HistoryList: View {
         } else {
             List(days, id: \.day) { day in
                 Section {
-                    ForEach(day.categories, id: \.category?.persistentModelID) { total in
+                    ForEach(day.categories) { total in
                         CategoryTotalRow(total: total)
                     }
                 } header: {

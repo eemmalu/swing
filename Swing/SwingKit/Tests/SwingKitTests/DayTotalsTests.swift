@@ -55,6 +55,15 @@ struct DayTotalsTests {
         #expect(days[0].total == 1.5 * hour)
     }
 
+    @Test func sameCategoryOnDifferentDaysHasDifferentIDs() throws {
+        session(date(2026, 5, 4, 9), date(2026, 5, 4, 10))
+        session(date(2026, 5, 5, 9), date(2026, 5, 5, 10))
+
+        let days = try totals()
+        #expect(days.map { $0.categories[0].day } == [date(2026, 5, 5), date(2026, 5, 4)])
+        #expect(days[0].categories[0].id != days[1].categories[0].id)
+    }
+
     @Test func categoriesAreSortedByMostTimeFirst() throws {
         let writing = category("Writing")
         let email = category("Email")

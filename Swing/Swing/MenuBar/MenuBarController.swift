@@ -52,7 +52,7 @@ final class MenuBarController: NSObject {
     }
 
     @objc private func panelWillClose() {
-        state.saveNote()
+        state.finishEditing()
         statusItem.button?.highlight(false)
     }
 

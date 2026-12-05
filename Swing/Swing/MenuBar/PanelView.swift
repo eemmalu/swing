@@ -9,7 +9,6 @@ struct PanelView: View {
     /// Called when the content changes height, so the panel can resize
     let contentResized: () -> Void
     @FocusState private var noteFocused: Bool
-    @State private var addingCategory = false
 
     var body: some View {
         @Bindable var state = state
@@ -29,12 +28,16 @@ struct PanelView: View {
                 }
 
                 VStack(alignment: .leading, spacing: 11) {
-                    if addingCategory {
-                        NewCategoryField(done: finishAddingCategory)
+                    if state.isAddingCategory {
+                        NewCategoryField(
+                            name: $state.newCategoryName,
+                            finish: state.finishAddingCategory,
+                            cancel: state.cancelAddingCategory
+                        )
                     } else {
                         CategoryMenu(
                             state: state,
-                            addCategory: { addingCategory = true },
+                            addCategory: state.beginAddingCategory,
                             manageCategories: openMainWindow
                         )
                     }
@@ -96,16 +99,13 @@ struct PanelView: View {
         .background {
             PanelColor.background
                 .contentShape(Rectangle())
-                .onTapGesture { noteFocused = false }
+                .onTapGesture {
+                    noteFocused = false
+                    state.finishAddingCategory()
+                }
         }
         .onChange(of: state.problem) { contentResized() }
-        .onChange(of: addingCategory) { contentResized() }
-    }
-
-    /// Handler for when user finishes typing new category. `nil` means the user cancelled
-    private func finishAddingCategory(_ name: String?) {
-        addingCategory = false
-        if let name { state.addCategory(named: name) }
+        .onChange(of: state.isAddingCategory) { contentResized() }
     }
 }
 
@@ -226,11 +226,10 @@ private struct CategoryMenu: View {
         .tag(category)
     }
 }
-
 private struct NewCategoryField: View {
-    let done: (String?) -> Void
-    @State private var name = ""
-    @State private var finished = false
+    @Binding var name: String
+    let finish: () -> Void
+    let cancel: () -> Void
     @FocusState private var focused: Bool
 
     var body: some View {
@@ -238,16 +237,9 @@ private struct NewCategoryField: View {
             .textFieldStyle(.roundedBorder)
             .focused($focused)
             .onAppear { focused = true }
-            .onSubmit { finish(name) }
-            .onExitCommand { finish(nil) }
-            .onChange(of: focused) { if !focused { finish(name) } }
-    }
-
-    /// Send the result once
-    private func finish(_ result: String?) {
-        guard !finished else { return }
-        finished = true
-        done(result)
+            .onSubmit(finish)
+            .onExitCommand(perform: cancel)
+            .onChange(of: focused) { if !focused { finish() } }
     }
 }
 

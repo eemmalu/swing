@@ -14,6 +14,8 @@ final class PanelState {
         didSet { if note != oldValue { scheduleNoteSave() } }
     }
     private var pendingNoteSave: Task<Void, Never>?
+    private(set) var isAddingCategory: Bool = false
+    var newCategoryName = ""
     let storeUnavailable: Bool
     private(set) var saveFailed = false
     private let log = Logger(subsystem: "com.emmalu.Swing", category: "tracking")
@@ -33,12 +35,14 @@ final class PanelState {
     }
 
     func start() {
+        finishAddingCategory()
         saveNote()
         attemptSave { try tracking.start() }
         showCurrentNote()
     }
 
     func stop() {
+        finishAddingCategory()
         saveNote()
         let session = tracking.current
         if attemptSave({ try tracking.stop() }), let session {
@@ -48,10 +52,12 @@ final class PanelState {
     }
 
     func pause() {
+        finishAddingCategory()
         attemptSave { try tracking.pause() }
     }
 
     func resume() {
+        finishAddingCategory()
         attemptSave { try tracking.resume() }
     }
 
@@ -75,7 +81,29 @@ final class PanelState {
         attemptSave { try tracking.changeCategory(to: category) }
     }
 
-    func addCategory(named name: String) {
+    func beginAddingCategory() {
+        newCategoryName = ""
+        isAddingCategory = true
+    }
+
+    /// Adds the typed category and selects it, if the field is open and not blank
+    func finishAddingCategory() {
+        guard isAddingCategory else { return }
+        isAddingCategory = false
+        addCategory(named: newCategoryName)
+    }
+
+    func cancelAddingCategory() {
+        isAddingCategory = false
+    }
+
+    /// Saves the note and any category being added
+    func finishEditing() {
+        finishAddingCategory()
+        saveNote()
+    }
+
+    private func addCategory(named name: String) {
         guard !name.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty else { return }
         var category: SwingKit.Category?
         guard attemptSave({ category = try SwingKit.addCategory(named: name, in: context) }) else { return }

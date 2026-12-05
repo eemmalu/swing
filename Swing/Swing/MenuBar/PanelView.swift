@@ -149,6 +149,7 @@ private struct MomoScene: View {
         .frame(maxWidth: .infinity)
         .frame(height: 182)
         .clipped()
+        .allowsHitTesting(false)
         .accessibilityElement()
         .accessibilityLabel(working ? "Momo working" : "Momo napping")
     }
